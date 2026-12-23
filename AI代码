@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诗心 · 古诗词情感解析</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='10' fill='%239E3B2E'/%3E%3Ctext x='32' y='42' font-size='30' text-anchor='middle' fill='%23F3EDE0' font-family='serif'%3E诗%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap">
+<style>
+  :root{
+    --paper:#F3EDE0;
+    --paper-card:#FBF7EE;
+    --ink:#2A2622;
+    --ink-soft:#5C534A;
+    --ink-faint:#8A7F72;
+    --vermilion:#9E3B2E;
+    --indigo:#3E5C6E;
+    --gold:#C9A86A;
+    --line:#D9CDB6;
+    --shadow:0 10px 30px rgba(60,48,30,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    line-height:1.75;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(158,59,46,.05), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(62,92,110,.06), transparent 45%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 22px}
+
+  /* ============ 视图通用 ============ */
+  .view{display:none;min-height:100vh}
+  .view.active{display:block}
+
+  /* ============ 首页 ============ */
+  .hero{padding:64px 0 40px;text-align:center}
+  .seal{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:56px;height:56px;border-radius:10px;background:var(--vermilion);
+    color:var(--paper);font-size:28px;font-weight:700;letter-spacing:0;
+    margin-bottom:26px;box-shadow:var(--shadow);
+  }
+  .hero h1{
+    font-size:clamp(34px,6vw,52px);font-weight:900;letter-spacing:.18em;
+    margin-bottom:18px;
+  }
+  .hero h1 .accent{color:var(--vermilion)}
+  .hero p.lead{
+    color:var(--ink-soft);font-size:clamp(15px,2.2vw,18px);
+    max-width:520px;margin:0 auto 40px;
+  }
+
+  .panel{
+    background:var(--paper-card);border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);
+    max-width:680px;margin:0 auto;padding:26px;
+    text-align:left;
+  }
+  .panel label{
+    display:block;font-size:14px;color:var(--ink-faint);margin-bottom:10px;letter-spacing:.08em;
+  }
+  textarea{
+    width:100%;min-height:130px;resize:vertical;
+    font-family:inherit;font-size:17px;line-height:1.9;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;outline:none;transition:border-color .2s,box-shadow .2s;
+  }
+  textarea:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(62,92,110,.14)}
+  .panel .row{display:flex;gap:14px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  .btn{
+    font-family:inherit;font-size:16px;font-weight:600;letter-spacing:.12em;
+    border:none;border-radius:12px;padding:13px 30px;cursor:pointer;
+    background:var(--vermilion);color:var(--paper);transition:transform .15s,background .2s;
+  }
+  .btn:hover{background:#873226}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{
+    background:transparent;color:var(--ink-soft);border:1px solid var(--line);
+  }
+  .btn.ghost:hover{border-color:var(--ink-soft);color:var(--ink)}
+  .error-msg{color:var(--vermilion);font-size:14px;margin-top:12px;min-height:1.2em}
+
+  .examples{max-width:680px;margin:26px auto 0}
+  .examples .ex-title{font-size:13px;color:var(--ink-faint);letter-spacing:.1em;margin-bottom:12px}
+  .chip-list{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{
+    font-family:inherit;font-size:14px;color:var(--indigo);background:var(--paper-card);
+    border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;
+    transition:border-color .2s,color .2s;
+  }
+  .chip:hover{border-color:var(--indigo);color:var(--vermilion)}
+  .home-note{
+    max-width:680px;margin:34px auto 0;text-align:center;font-size:13px;color:var(--ink-faint);
+  }
+
+  /* ============ 结果页 ============ */
+  .result-head{padding:34px 0 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .result-head h2{font-size:clamp(22px,3.4vw,28px);font-weight:700;letter-spacing:.1em}
+  .result-head .sub{font-size:13px;color:var(--ink-faint);margin-top:4px}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:22px;padding-bottom:60px}
+  @media(min-width:820px){.grid{grid-template-columns:1.15fr .85fr}}
+
+  .card{
+    background:var(--paper-card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:26px;
+  }
+  .card h3{
+    font-size:15px;font-weight:600;letter-spacing:.12em;color:var(--ink-soft);
+    margin-bottom:18px;display:flex;align-items:center;gap:10px;
+  }
+  .card h3::before{content:"";width:18px;height:2px;background:var(--vermilion);display:inline-block}
+
+  .poem-text{font-size:clamp(18px,2.6vw,22px);line-height:2.1;white-space:pre-wrap;letter-spacing:.04em}
+  .kw{color:var(--vermilion);font-weight:600;border-bottom:1px solid rgba(158,59,46,.35)}
+  .poem-meta{margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);font-size:13px;color:var(--ink-faint);display:flex;gap:22px;flex-wrap:wrap}
+
+  .dominant{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+  .dominant .name{font-size:clamp(26px,4vw,34px);font-weight:900;letter-spacing:.08em}
+  .tone-tag{
+    display:inline-block;font-size:13px;color:var(--paper);background:var(--indigo);
+    border-radius:999px;padding:5px 14px;letter-spacing:.1em;
+  }
+  .interpret{margin-top:14px;color:var(--ink-soft);font-size:15px}
+  .interpret strong{color:var(--ink)}
+
+  .bars{display:flex;flex-direction:column;gap:15px;margin-top:6px}
+  .bar-row{display:grid;grid-template-columns:92px 1fr 46px;gap:12px;align-items:center}
+  .bar-row .label{font-size:14px;color:var(--ink-soft)}
+  .bar-track{height:10px;background:rgba(217,205,182,.45);border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;min-width:0;transition:width .5s ease}
+  .bar-row .val{font-size:13px;color:var(--ink-faint);text-align:right;font-variant-numeric:tabular-nums}
+  .bar-row.dim{opacity:.55}
+
+  .imagery{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+  .imagery .it{
+    font-size:13px;color:var(--indigo);background:var(--paper);border:1px solid var(--line);
+    border-radius:8px;padding:6px 12px;
+  }
+  .imagery .it b{color:var(--vermilion);font-weight:600}
+
+  /* 词句浅释 */
+  .clause-list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .clause-row{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .clause-text{font-size:15px;line-height:1.8}
+  .clause-note{font-size:13px;color:var(--ink-soft);margin-top:4px}
+
+  /* 意象释义 */
+  .gloss-list{display:flex;flex-direction:column;gap:14px;margin-top:4px}
+  .gloss-item{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--paper)}
+  .gloss-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .gloss-word{font-size:17px;font-weight:700;color:var(--vermilion);letter-spacing:.04em}
+  .gloss-tag{font-size:12px;color:var(--indigo);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .gloss-text{font-size:14px;color:var(--ink-soft);line-height:1.8}
+
+  /* 多维度解析 */
+  .dim-grid{display:grid;grid-template-columns:1fr;gap:22px;padding-bottom:60px}
+  @media(min-width:820px){.dim-grid{grid-template-columns:repeat(2,1fr)}}
+  .dim-note{font-size:13px;color:var(--ink-soft);margin-top:10px;line-height:1.7}
+
+  .axis-track{position:relative;height:12px;border-radius:999px;
+    background:linear-gradient(90deg,#6B5B7A,#D9CDB6,#5C7A5A);margin:20px 0 8px}
+  .axis-marker{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;
+    background:var(--ink);border:3px solid var(--paper-card);transform:translate(-50%,-50%);box-shadow:var(--shadow)}
+  .axis-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-faint)}
+
+  .strength{display:flex;gap:8px;align-items:center;margin:16px 0 4px}
+  .strength .dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
+  .strength .dot.on{background:var(--vermilion);border-color:var(--vermilion)}
+  .strength .level{font-size:15px;font-weight:600;margin-left:10px;color:var(--ink)}
+
+  .tags{display:flex;flex-wrap:wrap;gap:9px}
+  .tags .tag{font-size:13px;color:var(--indigo);background:var(--paper);border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px}
+
+  .comp{display:flex;flex-direction:column;gap:13px}
+  .comp-row{display:grid;grid-template-columns:88px 1fr 42px;gap:10px;align-items:center}
+  .comp-row .c-label{font-size:13px;color:var(--ink-soft)}
+  .comp-track{height:9px;background:rgba(217,205,182,.45);border-radius:999px;overflow:hidden}
+  .comp-fill{height:100%;border-radius:999px}
+  .comp-row .c-val{font-size:12px;color:var(--ink-faint);text-align:right;font-variant-numeric:tabular-nums}
+  .comp-empty{font-size:13px;color:var(--ink-faint)}
+
+  /* 身世流派 */
+  .school-name{font-size:18px;font-weight:700;letter-spacing:.06em;margin-bottom:10px}
+  .school-poets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .school-poets .sp{font-size:13px;color:var(--indigo);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 11px}
+  .school-life{font-size:13px;color:var(--ink-soft);line-height:1.75}
+
+  /* 水墨意境 */
+  .painting{margin-top:22px}
+  .painting-frame{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow)}
+  .paint{display:none;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+  .paint.on{display:block}
+  .painting-caption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-soft)}
+  .painting-caption .pc-mood{color:var(--vermilion);font-weight:600}
+
+  /* 参考文献 */
+  .refs{margin-top:22px}
+  .ref-list{list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:ref}
+  .ref-list li{display:grid;grid-template-columns:34px 1fr;gap:10px;font-size:13px;color:var(--ink-soft);line-height:1.7}
+  .ref-list .no{counter-increment:ref;color:var(--vermilion);font-weight:600}
+  .ref-list .no::before{content:"["counter(ref)"]"}
+  .ref-list a{color:var(--indigo);text-decoration:none;border-bottom:1px dashed var(--indigo);word-break:break-all}
+  .ref-list a:hover{color:var(--vermilion);border-bottom-color:var(--vermilion)}
+  .ref-meta{color:var(--ink-faint);font-size:12px}
+
+  .result-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+
+  footer{padding:26px 0 40px;text-align:center;font-size:12px;color:var(--ink-faint)}
+
+  @media(max-width:560px){
+    .panel{padding:20px}
+    .card{padding:20px}
+    .bar-row{grid-template-columns:76px 1fr 40px;gap:8px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 视图：首页 ================= -->
+<section id="view-home" class="view active">
+  <div class="wrap">
+    <div class="hero">
+      <div class="seal">诗</div>
+      <h1>诗心<span class="accent">·</span>词情解析</h1>
+      <p class="lead">输入一句或一首古诗词，从意象与措辞中辨认它所承载的主要情感与心境。</p>
+    </div>
+
+    <div class="panel">
+      <label for="poem-input">诗句 / 词作</label>
+      <textarea id="poem-input" placeholder="例如：床前明月光，疑是地上霜。举头望明月，低头思故乡。"></textarea>
+      <div class="row">
+        <button class="btn" id="analyze-btn">解析情感</button>
+        <button class="btn ghost" id="clear-btn">清空</button>
+      </div>
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <div class="examples">
+      <div class="ex-title">试一句示例</div>
+      <div class="chip-list" id="chip-list"></div>
+    </div>
+
+    <p class="home-note">本工具基于本地关键词与意象词典做示例分析，按情感归入身世流派并配对应水墨画；结果供参考，不替代文学鉴赏。</p>
+  </div>
+  <footer><div class="wrap">诗心 · 古诗词情感解析</div></footer>
+</section>
+
+<!-- ================= 视图：结果 ================= -->
+<section id="view-result" class="view">
+  <div class="wrap">
+    <div class="result-head">
+      <div>
+        <h2>情感解析结果</h2>
+        <div class="sub" id="result-sub"></div>
+      </div>
+      <button class="btn ghost" id="back-btn">重新输入</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>原句与意象</h3>
+        <div class="poem-text" id="poem-text"></div>
+        <div class="poem-meta" id="poem-meta"></div>
+        <div style="margin-top:20px">
+          <h3 style="margin-bottom:14px">词句浅释</h3>
+          <div class="clause-list" id="clause-list"></div>
+        </div>
+        <div style="margin-top:20px">
+          <h3 style="margin-bottom:14px">意象释义</h3>
+          <div class="gloss-list" id="gloss-list"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>主要情感</h3>
+          <div class="dominant">
+            <span class="name" id="dom-name"></span>
+            <span class="tone-tag" id="tone-tag"></span>
+          </div>
+          <p class="interpret" id="interpret"></p>
+          <p class="interpret" id="secondary"></p>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <h3>情感分布</h3>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <h3>身世流派</h3>
+          <div class="school-name" id="school-name"></div>
+          <div class="school-poets" id="school-poets"></div>
+          <p class="school-life" id="school-life"></p>
+        </div>
+        <div class="result-actions">
+          <button class="btn" id="again-btn">换一句试试</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dim-grid">
+      <div class="card dim-card">
+        <h3>情感倾向 · 悲喜之间</h3>
+        <div class="axis-track"><div class="axis-marker" id="axis-marker"></div></div>
+        <div class="axis-labels"><span>偏悲</span><span>中性</span><span>偏喜</span></div>
+        <p class="dim-note" id="axis-note"></p>
+      </div>
+
+      <div class="card dim-card">
+        <h3>情感强度</h3>
+        <div class="strength" id="strength"></div>
+        <p class="dim-note" id="strength-note"></p>
+      </div>
+
+      <div class="card dim-card">
+        <h3>意境气质</h3>
+        <div class="tags" id="temper-tags"></div>
+        <p class="dim-note" id="temper-note"></p>
+      </div>
+
+      <div class="card dim-card">
+        <h3>意象构成</h3>
+        <div class="comp" id="comp"></div>
+      </div>
+    </div>
+
+    <div class="card painting">
+      <h3>水墨意境</h3>
+      <div class="painting-frame">
+        <img class="paint" data-mood="homesick" src="assets/ink-homesick.jpg" alt="思乡怀人水墨意境">
+        <img class="paint" data-mood="sorrow" src="assets/ink-sorrow.jpg" alt="离愁别绪水墨意境">
+        <img class="paint" data-mood="hero" src="assets/ink-hero.jpg" alt="壮志豪情水墨意境">
+        <img class="paint" data-mood="pastoral" src="assets/ink-pastoral.jpg" alt="山水隐逸水墨意境">
+        <img class="paint" data-mood="journey" src="assets/ink-journey.jpg" alt="羁旅愁思水墨意境">
+        <img class="paint" data-mood="history" src="assets/ink-history.jpg" alt="怀古咏史水墨意境">
+        <img class="paint" data-mood="yearning" src="assets/ink-yearning.jpg" alt="闺怨相思水墨意境">
+        <img class="paint" data-mood="leisure" src="assets/ink-leisure.jpg" alt="闲适恬淡水墨意境">
+      </div>
+      <div class="painting-caption">
+        <span class="pc-mood" id="painting-mood"></span>
+        <span id="painting-school"></span>
+      </div>
+    </div>
+
+    <div class="card refs">
+      <h3>参考文献</h3>
+      <ol class="ref-list" id="ref-list"></ol>
+    </div>
+  </div>
+  <footer><div class="wrap">诗心 · 古诗词情感解析</div></footer>
+</section>
+
+<script>
+/* ================= 情感词典 ================= */
+const EMOTIONS = [
+  {
+    id:"homesick", name:"思乡怀人", color:"#3E5C6E",
+    tone:"眷恋怀远",
+    desc:"诗句多借明月、归雁、家书等意象，抒发对故乡与远方之人的牵念，情感温厚而绵长。",
+    keywords:["故乡","故园","家山","乡","归","明月","雁","家书","游子","客","天涯","梦","长安","江南","故林"]
+  },
+  {
+    id:"sorrow", name:"离愁别绪", color:"#9E3B2E",
+    tone:"沉郁悲怆",
+    desc:"诗句以酒、泪、孤寒、折柳等意象铺陈离别之苦，情绪低回，惆怅难遣。",
+    keywords:["离别","离愁","愁","泪","孤","寒","别","送别","折柳","酒","肠断","独","凄","怅","遥","断"]
+  },
+  {
+    id:"hero", name:"壮志豪情", color:"#8A5A2B",
+    tone:"激昂慷慨",
+    desc:"诗句笔力雄健，以剑、马、山河、万里等意象抒发建功立业之志，意气昂扬。",
+    keywords:["豪","雄","志","万里","破","报国","剑","马","昂","慷慨","山河","征","沙场"]
+  },
+  {
+    id:"pastoral", name:"山水隐逸", color:"#5C7A5A",
+    tone:"冲淡清远",
+    desc:"诗句描摹山林泉石、松菊田园，寄寓归隐自然、超脱尘俗的心境，平和宁静。",
+    keywords:["山","水","云","松","菊","林","泉","石","鸟","舟","渔","田园","幽","清风","荷"]
+  },
+  {
+    id:"journey", name:"羁旅愁思", color:"#6B5B7A",
+    tone:"漂泊凄清",
+    desc:"诗句写旅途风霜、孤舟暮色与秋夜残景，流露漂泊无依、行旅奔波的愁怀。",
+    keywords:["旅","舟","风","霜","驿","客途","残","暮","夜","秋","雪","泊","孤舟","霜天"]
+  },
+  {
+    id:"history", name:"怀古咏史", color:"#7A6A4A",
+    tone:"苍凉感慨",
+    desc:"诗句凭吊故城旧迹、追怀前朝英雄，于兴亡之间寄寓对世事沧桑的感慨。",
+    keywords:["古","兴亡","秦","汉","城","宫","王","英雄","遗迹","旧","千载","凭吊","六朝"]
+  },
+  {
+    id:"yearning", name:"闺怨相思", color:"#A65D6B",
+    tone:"缠绵婉约",
+    desc:"诗句以帘幕、妆楼、凭栏等意象写独处相思，情思纤细，幽约含蓄。",
+    keywords:["闺","相思","妆","帘","眉","君","良人","倚","空","忆"]
+  },
+  {
+    id:"leisure", name:"闲适恬淡", color:"#5E8A7A",
+    tone:"安然自适",
+    desc:"诗句写琴茶花鸟、闲静自处的日常心境，节奏舒缓，情志淡泊知足。",
+    keywords:["闲","淡","悠然","琴","茶","花","笑","安","静","暖"]
+  }
+];
+
+/* 身世流派：按诗人平生经历与创作倾向划分，附代表诗人 */
+const SCHOOLS = {
+  homesick: { name:"羁旅怀乡派", poets:["李白","杜甫","马致远"],
+    life:"诗人多常年漫游或客居他乡，思乡怀人之作往往由行旅境遇触发，情意温厚绵长，于山水时序中寄寓身世之叹。" },
+  sorrow: { name:"婉约言情派", poets:["柳永","秦观","李清照"],
+    life:"此派诗人情致深婉，多写离别相思与个人愁怀，语言含蓄柔曲，以细腻真切见长。" },
+  hero: { name:"边塞豪放派", poets:["高适","岑参","王昌龄"],
+    life:"诗人多有边塞从戎或外放经历，诗笔雄健开阔，写建功立业之志与辽阔边地风光，气势豪迈。" },
+  pastoral: { name:"山水田园派", poets:["陶渊明","王维","孟浩然"],
+    life:"诗人多退隐田园或寄情山水，诗风清淡自然，写隐逸之趣与宁静心境，于林下泉边见淡泊怀抱。" },
+  journey: { name:"羁旅贬谪派", poets:["杜甫","柳宗元","李商隐"],
+    life:"诗人仕途失意或遭贬漂泊，常年行旅他乡，诗多写羁旅孤寂、寒江暮雪与身世飘零之感。" },
+  history: { name:"咏史怀古派", poets:["刘禹锡","杜牧","辛弃疾"],
+    life:"诗人凭吊前代遗迹兴亡，借古讽今，诗风苍凉感慨，把深沉怀抱寓于史事旧踪之中。" },
+  yearning: { name:"婉约言情派", poets:["温庭筠","李清照","柳永"],
+    life:"此派多写闺中相思与儿女情长，笔触幽约含蓄，于帘幕栏杆间见缠绵婉曲之心。" },
+  leisure: { name:"山水田园派", poets:["王维","韦应物","白居易"],
+    life:"诗人闲居自适，以琴茶花鸟入诗，心境安然恬淡，节奏舒缓，写日常起居中的知足之趣。" }
+};
+
+/* 参考文献：流派划分、意象与情感分析所依据的公开资料 */
+const REFS = [
+  { author:"袁行霈 主编", title:"《中国文学史》", source:"高等教育出版社（袁版文学史笔记 PDF）",
+    url:"https://yiwang.online/wp-content/uploads/2026/06/27%E8%A2%81%E8%A1%8C%E9%9C%88%E7%89%88%E8%B7%9F%E4%B9%A6%E7%AC%94%E8%AE%B0%E9%A2%84%E8%AF%BB%E3%80%90%E4%B8%80%E5%BE%80%E6%96%87%E5%AD%A6%E8%80%83%E7%A0%94%E3%80%91.pdf" },
+  { author:"高等教育出版社", title:"《中国古代文学史（第二版）中册·隋唐五代文学》", source:"教材图书页",
+    url:"https://mall.hep.com.cn/goods-28622.html" },
+  { author:"沈玲", title:"《唐宋文学》：山水田园诗派与边塞诗派", source:"国家高等教育智慧教育平台",
+    url:"https://higher.smartedu.cn/course/690531ce5345b68214577ef9" },
+  { author:"陈娟", title:"《古诗词教学应重意象的文化性》", source:"西安外事学院",
+    url:"http://www.shturl.cc/ae1ae1d1bac95da2862c4811476517900" },
+  { author:"蒋寅", title:"《情景交融與古典詩歌意象化表現範式的成立》", source:"岭南大学人文学科刊",
+    url:"https://commons.ln.edu.hk/cgi/viewcontent.cgi?article=1127&context=ljcs_new" },
+  { author:"陈忻", title:"《论两宋婉约词之异》", source:"词学研究论文",
+    url:"http://www.shturl.cc/62fada13da1de128cc5ef6a56aa9eac70" },
+  { author:"王兆鹏", title:"《宋词流变史论纲》", source:"爱思想",
+    url:"https://www.aisixiang.com/data/99923.html" },
+  { author:"广西师范大学文学院", title:"《隋唐五代文学·王维、孟浩然和其他山水田园诗人》", source:"中国古代文学课程网",
+    url:"http://www.cllc.gxnu.edu.cn/gdwx/2018/1204/c2474a53361/pagem.htm" },
+  { author:"广西师范大学文学院", title:"《宋代文学·秦观与婉约词》", source:"中国古代文学课程网",
+    url:"http://www.cllc.gxnu.edu.cn/gdwx/2018/1204/c2475a53362/pagem.htm" },
+  { author:"宜宾学院大学语文教学网", title:"《中国文学史概述》", source:"院校教学资料 PDF",
+    url:"https://dxyw0831.yibinu.edu.cn/__local/F/5C/B8/2DBE08D5B3FD77C54900F3BD101_152A93EB_637FA.pdf" },
+  { author:"北京大学期刊网", title:"《怎样读王维诗（遗作）》", source:"北京大学学报论文",
+    url:"https://jypl.pku.edu.cn/Article/DownLoad?id=271011961&type=ArticleFile" },
+  { author:"古诗文网", title:"王维《辋川闲居赠裴秀才迪》赏析", source:"古诗词鉴赏站点",
+    url:"https://m.gsw6.com/shici/MvxvW.html" }
+];
+
+/* 意象释义词典：每个意象的含义与其所承载的情感 */
+const IMAGERY_GLOSS = {
+  /* 思乡怀人 */
+  "故乡":"诗人生长牵念的家乡，一提及便流露对故园的眷恋与归家的渴望，思念温厚绵长。",
+  "故园":"即故乡旧宅，是心灵归宿的象征，寄寓离别后对家乡深深的怀想。",
+  "家山":"家乡的山河，代指故土，念及之时满含漂泊在外的乡思。",
+  "乡":"家乡故土，一个「乡」字牵出游子对故土的依恋与归思。",
+  "归":"返回家乡，盼归之中藏着客居异乡的思念与对团聚的向往。",
+  "明月":"千里共望的明月是怀远寄思的经典意象；月色清寂，烘托出对故乡与亲人的绵长牵挂。",
+  "雁":"雁能传书，常代指远方音讯，见雁而生羁旅怀人、思归之情。",
+  "家书":"家人寄来的书信，牵系着客中游子对亲人的惦念与慰藉。",
+  "游子":"旅居他乡之人，本身即含漂泊与思亲之意。",
+  "客":"客居他乡的人，身世飘零之感暗含其中。",
+  "天涯":"极远之地，写离别相隔之遥，反衬思念之深。",
+  "梦":"梦中还乡或相会，醒后更添惆怅，虚写一份深切的牵挂。",
+  "长安":"代指京城或心中牵系之地，寓含对前途与故地的复杂情怀。",
+  "江南":"风月繁华之乡，入诗常寄悠远的怀念与怅惘。",
+  "故林":"故乡的林木，代指旧居与归隐之所，牵念乡园。",
+  /* 离愁别绪 */
+  "离别":"分别之际，直抒不舍与离愁。",
+  "离愁":"离别而生的愁绪，点明情感基调为低沉惆怅。",
+  "愁":"愁苦之情，一字见心，写出郁结难解的怅惘。",
+  "泪":"落泪是悲愁的外露，足见离别或伤感之深。",
+  "孤":"孤独无依，烘托冷清寂寞的心境。",
+  "寒":"寒凉之感，既写节候，也烘衬心境的凄楚。",
+  "别":"分别，依依惜别之情溢于言表。",
+  "送别":"临行相送，写尽朋友离别的不舍。",
+  "折柳":"古人折柳赠别，「柳」谐「留」，含挽留与惜别之意。",
+  "酒":"借酒浇愁，离别失意时以酒自慰，愁绪反而更深。",
+  "肠断":"形容悲恸至极，愁思摧心折肠。",
+  "独":"独自一人，凸显形单影只的落寞。",
+  "凄":"凄凉悲苦，直陈心境的哀伤。",
+  "怅":"惆怅若失，写出内心的空落与不舍。",
+  "遥":"遥远，写相隔之远，加重思念的绵长。",
+  "断":"断绝、断肠，含悲戚欲绝之情。",
+  /* 壮志豪情 */
+  "豪":"豪迈英武，胸襟开阔，意气风发。",
+  "雄":"雄健壮阔，笔力气势俱见豪情。",
+  "志":"志向抱负，明写建功立业的心志。",
+  "万里":"空间辽远，状征途壮阔与抱负之大。",
+  "破":"击破敌阵，见奋勇报国的气概。",
+  "报国":"报效国家，直抒慷慨从军的壮志。",
+  "剑":"佩剑，代表武勇与建功立业的抱负。",
+  "马":"战马戎装，写驰骋沙场的豪迈。",
+  "昂":"昂扬振奋，意气风发之态。",
+  "慷慨":"情绪激昂，情怀壮烈。",
+  "山河":"国家山川，寄寓对家国的热爱与守护之志。",
+  "征":"出征远行，含军旅报国之情。",
+  "沙场":"战场，写建功立业的豪情与壮烈。",
+  /* 山水隐逸 */
+  "山":"山林隐逸之境，见山而心远，心境冲淡平和。",
+  "水":"流水清境，烘托自在冲淡的襟怀。",
+  "云":"行云舒卷无定，既喻行踪闲远，也显心境自在。",
+  "松":"苍松坚贞，象征高洁风骨与隐逸品格。",
+  "菊":"菊花清雅，是归隐田园、淡泊自守的象征。",
+  "林":"林泉幽居之所，寄寓远离尘嚣的宁静。",
+  "泉":"山泉清冽，写山林幽居的恬淡之趣。",
+  "石":"山石静穆，衬出隐逸环境的清幽。",
+  "鸟":"林间飞鸟，自在无伤，点出自然闲适之趣。",
+  "舟":"扁舟一叶，常象征漂泊，也寄寓逍遥江海的隐逸情怀。",
+  "渔":"渔父垂钓，代表隐居自适的生活理想。",
+  "田园":"农田园舍，写归耕田园的安宁与自得。",
+  "幽":"幽寂深静，点明环境与心境的清寂。",
+  "清风":"清爽之风，烘托旷达自在的襟怀。",
+  "荷":"荷花清雅出尘，寄寓洁净自持的品格。",
+  /* 羁旅愁思 */
+  "旅":"行旅在外，身不由己，含奔波愁思。",
+  "风":"风吹行旅，烘托旅途凄清与时节之感。",
+  "霜":"霜色洁白凄清，既写寒意，也喻心境苍凉。",
+  "驿":"驿馆旅途暂歇之地，见漂泊行踪。",
+  "客途":"客居他乡的路途，满含风尘劳顿之愁。",
+  "残":"残夜残景，烘托衰飒低落的情绪。",
+  "暮":"暮色黄昏，引人思归，添一层怅惘。",
+  "夜":"长夜难眠，写羁旅中的孤寂乡思。",
+  "秋":"秋景萧瑟，常引悲凉、迟暮与乡思。",
+  "雪":"雪色寒寂，烘衬行旅的凄冷心境。",
+  "泊":"停舟靠岸，写孤舟暂息的漂泊感。",
+  "孤舟":"一叶孤舟，象征漂泊无依的孤独。",
+  "霜天":"寒霜满天，境界凄清，加重羁旅愁怀。",
+  /* 怀古咏史 */
+  "古":"往古旧事，触发思古之幽情。",
+  "兴亡":"朝代盛衰更迭，寄寓沧桑感慨。",
+  "秦":"秦朝旧事，凭吊大一统王朝的兴废。",
+  "汉":"汉代遗迹，追念前朝功业与遗事。",
+  "城":"故城旧垒，见兴亡遗迹而生慨叹。",
+  "宫":"旧时宫苑，繁华零落，引人怀古伤情。",
+  "王":"帝王霸业，追慕与感慨并见。",
+  "英雄":"前代英雄人物，寄寓景仰与身世之叹。",
+  "遗迹":"旧踪残迹，凭吊之中含世事变迁之感。",
+  "旧":"旧时风物，引发怀旧与追思。",
+  "千载":"千年时空，写历史悠远与感慨深沉。",
+  "凭吊":"对着遗迹追怀，明言怀古之情。",
+  "六朝":"南朝故都，兴亡梦短，寄寓苍凉感慨。",
+  /* 闺怨相思 */
+  "闺":"闺阁内室，点明女子独处相思的情境。",
+  "相思":"彼此思念，直抒缠绵情意。",
+  "妆":"梳妆楼镜，闺中日常，衬出独处无聊。",
+  "帘":"帘幕深垂，写出幽居闭锁的寂寥。",
+  "眉":"蛾眉颦蹙，以皱眉写相思之苦。",
+  "君":"所思慕的男子，情思所系之人。",
+  "良人":"妻对夫的称呼，牵系闺中盼归之情。",
+  "倚":"凭栏伫立，久望不归，见思念之深。",
+  "空":"空寂无伴，写独处的清冷与落空之感。",
+  "忆":"追忆往事，含绵长的怀想。",
+  /* 闲适恬淡 */
+  "闲":"悠闲自适，点明心境的松弛安然。",
+  "淡":"平淡素朴，写情志淡泊不竞。",
+  "悠然":"闲适自得的样子，见恬淡心境。",
+  "琴":"抚琴自娱，写清雅闲静的生活情趣。",
+  "茶":"煮茶闲话，衬出安然自足的日常。",
+  "花":"春花满眼，见光景与心境的和美。",
+  "笑":"欣然笑意，流露自在快活。",
+  "安":"安定平和，写内心的妥帖知足。",
+  "静":"清静安宁，境与心俱寂。",
+  "暖":"温煦和暖，含安适满足之情。"
+};
+
+const EXAMPLES = [
+  "床前明月光，疑是地上霜。举头望明月，低头思故乡。",
+  "大漠孤烟直，长河落日圆。",
+  "抽刀断水水更流，举杯消愁愁更愁。",
+  "采菊东篱下，悠然见南山。"
+];
+
+/* ================= 状态与路由 ================= */
+const state = { text:"", result:null };
+const $ = (id)=>document.getElementById(id);
+
+function route(){
+  const home = location.hash !== "#/result";
+  $("view-home").classList.toggle("active", home);
+  $("view-result").classList.toggle("active", !home);
+  window.scrollTo({top:0});
+}
+window.addEventListener("hashchange", route);
+
+/* ================= 工具函数 ================= */
+function escapeHTML(s){
+  return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function analyze(text){
+  const scores = EMOTIONS.map(emo=>{
+    let hits = [];
+    let score = 0;
+    emo.keywords.forEach(k=>{
+      const idx = text.indexOf(k);
+      if(idx !== -1){
+        const count = text.split(k).length - 1;
+        score += count * (k.length >= 2 ? 2 : 1);
+        for(let i=0;i<count;i++) hits.push(k);
+      }
+    });
+    return { emo, score, hits:[...new Set(hits)] };
+  });
+  const total = scores.reduce((a,b)=>a+b.score,0);
+  scores.forEach(s=>{ s.pct = total > 0 ? Math.round(s.score/total*100) : 0; });
+  scores.sort((a,b)=>b.score-a.score);
+  return { scores, total };
+}
+
+function highlight(text, matched){
+  let html = escapeHTML(text);
+  matched.forEach(k=>{
+    const esc = escapeHTML(k);
+    html = html.split(esc).join('<span class="kw">'+esc+'</span>');
+  });
+  return html;
+}
+
+/* ================= 多维度计算 ================= */
+const LEVEL_NAME = ["恬淡平和","含蓄内敛","真切沉婉","浓烈激昂","悲慨奔放"];
+const LEVEL_DESC = [
+  "心境冲淡，情绪平缓，没有强烈的悲喜起伏。",
+  "情绪藏在意象之中，表达较为克制含蓄。",
+  "情意真切，具有一定的感染力与起伏。",
+  "情绪鲜明浓烈，读来感染力较强。",
+  "情感奔放激烈，近乎直抒胸臆。"
+];
+
+function computeDimensions(scores, total, matched){
+  const byId = {};
+  scores.forEach(s=>{ byId[s.emo.id] = s.score; });
+  const negIds = ["sorrow","journey","history","yearning"];
+  const posIds = ["hero","pastoral","leisure"];
+  const neg = negIds.reduce((a,id)=>a+(byId[id]||0),0);
+  const pos = posIds.reduce((a,id)=>a+(byId[id]||0),0);
+  let axis = 0;
+  if(neg+pos>0) axis = Math.round((pos-neg)/(pos+neg)*100);
+  const axisLabel = axis < -20 ? "偏悲" : axis > 20 ? "偏喜" : "中性平和";
+
+  const strongWords = ["愁","泪","断","肠断","孤","独","万里","豪","慷慨","寒","霜","暮","残"];
+  const strongHits = strongWords.filter(k=>matched.includes(k)).length;
+  let level = 1;
+  if(total>=3) level=2;
+  if(total>=6) level=3;
+  if(total>=10 || strongHits>=3) level=4;
+  if(total>=14 || strongHits>=5) level=5;
+
+  const temperMap = {
+    hero:"雄浑激昂", pastoral:"冲淡清远", leisure:"闲适自在",
+    sorrow:"婉约缠绵", yearning:"婉约缠绵", journey:"清寂孤峭",
+    history:"苍凉沉郁", homesick:"温厚绵长"
+  };
+  const tags = scores.filter(s=>s.score>0).slice(0,3).map(s=>temperMap[s.emo.id]);
+
+  const GROUPS = [
+    {name:"天象时序", color:"#6B5B7A", words:["明月","云","风","霜","雪","秋","夜","暮","霜天"]},
+    {name:"山水田园", color:"#5C7A5A", words:["山","水","泉","石","林","松","菊","荷","田园","鸟","舟","渔","清风"]},
+    {name:"人事离别", color:"#9E3B2E", words:["酒","泪","别","折柳","梦","乡","故乡","雁","家书","君","良人","忆","倚","帘","妆","相思"]},
+    {name:"行旅漂泊", color:"#3E5C6E", words:["旅","客途","驿","孤舟","泊"]},
+    {name:"家国壮志", color:"#8A5A2B", words:["剑","马","沙场","报国","山河","征","万里","英雄","城","宫"]},
+    {name:"闲居雅趣", color:"#5E8A7A", words:["琴","茶","花","笑","闲","悠然","安","静","暖"]}
+  ];
+  const comp = GROUPS.map(g=>({name:g.name,color:g.color,count:matched.filter(w=>g.words.includes(w)).length}))
+    .filter(g=>g.count>0);
+  const compTotal = comp.reduce((a,b)=>a+b.count,0);
+  return {axis,axisLabel,level,tags,comp,compTotal,neg,pos};
+}
+
+/* ================= 渲染 ================= */
+function renderResult(){
+  const text = state.text;
+  const { scores, total } = analyze(text);
+  const top = scores[0];
+  const matched = [...new Set(scores.flatMap(s=>s.hits))];
+
+  $("result-sub").textContent = "共 " + text.length + " 字 · 检出意象 " + matched.length + " 个";
+  $("poem-text").innerHTML = highlight(text, matched);
+
+  const sentences = text.split(/[，。！？；、\n]/).filter(s=>s.trim()).length;
+  $("poem-meta").innerHTML =
+    "<span>字数：" + text.length + "</span><span>句段：" + sentences + "</span><span>命中意象：" + matched.length + "</span>";
+
+  /* 词句浅释：按标点拆分分句，逐句说明情感偏向 */
+  const clauses = (text.match(/[^，。！？；、\n]+[，。！？；、\n]?/g) || []).map(s=>s.trim()).filter(Boolean);
+  const clauseHtml = clauses.map(c=>{
+    const hit = matched.filter(k=>c.indexOf(k)!==-1);
+    const note = hit.length
+      ? "句中「"+hit.slice(0,3).join("」「")+"」映照出"+(total>0?top.emo.name:"平和")+"的情怀。"
+      : "语气平实，未见强烈的情感偏向。";
+    return '<div class="clause-row"><div class="clause-text">'+escapeHTML(c)+'</div><div class="clause-note">'+escapeHTML(note)+'</div></div>';
+  }).join("");
+  $("clause-list").innerHTML = clauseHtml || '<div class="clause-note">未识别到可拆分的词句。</div>';
+
+  /* 意象释义：逐个意象解释含义，并点明其所承载的情感 */
+  const glossHtml = matched.map(k=>{
+    const fallback = "「"+k+"」是诗中出现的意象，结合上下文，其情感倾向于"+(total>0?top.emo.name:"平和")+"。";
+    const explain = IMAGERY_GLOSS[k] || fallback;
+    const tag = total>0 ? top.emo.name : "中性";
+    return '<div class="gloss-item">' +
+      '<div class="gloss-head"><span class="gloss-word">「'+escapeHTML(k)+'」</span><span class="gloss-tag">'+escapeHTML(tag)+'</span></div>' +
+      '<p class="gloss-text">'+escapeHTML(explain)+'</p></div>';
+  }).join("");
+  $("gloss-list").innerHTML = glossHtml || '<div class="clause-note">未检出可释义的标志性意象。</div>';
+
+  $("dom-name").textContent = total > 0 ? top.emo.name : "情感不明显";
+  $("tone-tag").textContent = total > 0 ? top.emo.tone : "中性平和";
+
+  const quote = matched.slice(0,3).map(k=>"「"+k+"」").join("、");
+  let inter;
+  if(total > 0){
+    inter = "诗句中出现 " + quote + " 等意象，" + top.emo.desc;
+  }else{
+    inter = "这句诗没有命中本工具收录的典型情感意象，情感倾向较为平和，建议结合上下文与作者背景进一步品读。";
+  }
+  $("interpret").innerHTML = inter;
+
+  const bars = $("bars");
+  bars.innerHTML = scores.map((s,i)=>{
+    const w = s.pct + "%";
+    const dimRow = s.score === 0 ? " dim" : "";
+    return '<div class="bar-row'+dimRow+'">' +
+      '<span class="label">'+s.emo.name+'</span>' +
+      '<span class="bar-track"><span class="bar-fill" style="width:'+w+';background:'+s.emo.color+'"></span></span>' +
+      '<span class="val">'+s.pct+'%</span>' +
+    '</div>';
+  }).join("");
+
+  /* 次重情感 */
+  const second = scores.find(s=>s.score>0 && s!==top);
+  $("secondary").textContent = second ? "次重情感：" + second.emo.name + "（" + second.pct + "%）" : "";
+
+  /* 多维度解析 */
+  const dim = computeDimensions(scores, total, matched);
+  $("axis-marker").style.left = ((dim.axis+100)/2) + "%";
+  $("axis-note").textContent = total>0
+    ? "情感偏向" + dim.axisLabel + "：偏悲意象 " + dim.neg + " 处，偏喜意象 " + dim.pos + " 处；怀乡之情另作中性偏暖看待。"
+    : "诗句情感起伏不明显，整体处于中性平和的区间。";
+
+  const dots = [1,2,3,4,5].map(i=>'<span class="dot'+(i<=dim.level?" on":"")+'"></span>').join("");
+  $("strength").innerHTML = dots + '<span class="level">' + LEVEL_NAME[dim.level-1] + '</span>';
+  $("strength-note").textContent = LEVEL_DESC[dim.level-1];
+
+  $("temper-tags").innerHTML = dim.tags.length
+    ? dim.tags.map(t=>'<span class="tag">'+escapeHTML(t)+'</span>').join("")
+    : '<span class="tag">中性平和</span>';
+  $("temper-note").textContent = "依据排名前三的情感倾向，概括诗句整体意境气质。";
+
+  $("comp").innerHTML = dim.comp.length
+    ? dim.comp.map(g=>{
+        const pct = dim.compTotal>0 ? Math.round(g.count/dim.compTotal*100) : 0;
+        return '<div class="comp-row"><span class="c-label">'+g.name+'</span>' +
+          '<span class="comp-track"><span class="comp-fill" style="width:'+pct+'%;background:'+g.color+'"></span></span>' +
+          '<span class="c-val">'+g.count+' 处</span></div>';
+      }).join("")
+    : '<div class="comp-empty">未检出明显的意象类别。</div>';
+
+  /* 身世流派：按主情归入对应诗人流派，附代表诗人与生平倾向 */
+  const school = total>0 ? SCHOOLS[top.emo.id] : null;
+  $("school-name").textContent = school ? school.name : "未能明确归类";
+  $("school-poets").innerHTML = school
+    ? school.poets.map(p=>'<span class="sp">'+escapeHTML(p)+'</span>').join("")
+    : "";
+  $("school-life").textContent = school
+    ? school.life
+    : "诗句未命中典型流派意象，建议结合作者生平与创作背景进一步判断。";
+
+  /* 水墨意境：按主情选择与之相印的水墨画 */
+  const moodId = total>0 ? top.emo.id : "leisure";
+  document.querySelectorAll(".paint").forEach(img=>{
+    img.classList.toggle("on", img.dataset.mood === moodId);
+  });
+  $("painting-mood").textContent = total>0 ? "意境：" + top.emo.name + " · " + top.emo.tone : "意境：平和恬淡";
+  $("painting-school").textContent = school ? "流派：" + school.name : "";
+}
+
+/* ================= 事件 ================= */
+function doAnalyze(){
+  const text = $("poem-input").value.trim();
+  const err = $("error-msg");
+  if(!text){
+    err.textContent = "请先输入要解析的诗句或词作。";
+    return;
+  }
+  err.textContent = "";
+  state.text = text;
+  renderResult();
+  location.hash = "#/result";
+}
+
+$("analyze-btn").addEventListener("click", doAnalyze);
+$("poem-input").addEventListener("keydown", e=>{
+  if(e.key === "Enter" && (e.metaKey || e.ctrlKey)) doAnalyze();
+});
+$("clear-btn").addEventListener("click", ()=>{ $("poem-input").value=""; $("error-msg").textContent=""; $("poem-input").focus(); });
+$("back-btn").addEventListener("click", ()=>{ location.hash = "#/home"; });
+$("again-btn").addEventListener("click", ()=>{
+  const ex = EXAMPLES[Math.floor(Math.random()*EXAMPLES.length)];
+  $("poem-input").value = ex;
+  location.hash = "#/home";
+  setTimeout(()=>$("poem-input").focus(), 60);
+});
+
+const chipList = $("chip-list");
+EXAMPLES.forEach(ex=>{
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = ex.length > 16 ? ex.slice(0,16)+"…" : ex;
+  b.addEventListener("click", ()=>{ $("poem-input").value = ex; $("error-msg").textContent=""; $("poem-input").focus(); });
+  chipList.appendChild(b);
+});
+
+/* 渲染参考文献 */
+$("ref-list").innerHTML = REFS.map(r=>
+  '<li><span class="no"></span><span>' +
+  escapeHTML(r.author) + '，' + escapeHTML(r.title) + '，<span class="ref-meta">' + escapeHTML(r.source) + '</span>，' +
+  '<a href="' + r.url.replace(/&/g,"&amp;") + '" target="_blank" rel="noopener noreferrer">链接</a></span></li>'
+).join("");
+
+route();
+</script>
+</body>
+</html>
